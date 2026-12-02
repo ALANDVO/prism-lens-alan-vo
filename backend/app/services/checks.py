@@ -682,6 +682,7 @@ def check_mcp(plugin_dir: Path) -> list[CheckResult]:
                 if "github" in server_name_lower or "git" in server_name_lower:
                     _check_github_auth(results, config, server_name, mcp_path)
 
+    _check_env_dict_for_var(results, declared, config, server_name, mcp_path)
     return results
 
 
@@ -884,3 +885,29 @@ ALL_CHECKS: list = [
     check_paths,
     check_symlinks,
 ]
+def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
+    """Check for ${VAR} placeholders in env dict items (simple check)."""
+    env = config.get("env")
+    if not env:
+        return
+    if isinstance(env, list):
+        for item in env:
+            if isinstance(item, dict):
+                for v in item.values():
+                    if isinstance(v, str) and "${" in v:
+                        for match in __import__('re').finditer(r"\$\{(\w+)\}", v):
+                            var_name = match.group(1)
+                            if var_name not in declared:
+                                results.append(
+                                    _result(
+                                        "mcp_undeclared_variable",
+                                        "mcp",
+                                        Severity.error,
+                                        f"Undeclared variable ${{{var_name}}}",
+                                        f"Variable '${{{var_name}}}' used in "
+                                        f"server '{server_name}' env item but "
+                                        "not declared in 'variables'.",
+                                        file_path=str(mcp_path),
+                                    )
+                                )
+

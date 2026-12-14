@@ -886,7 +886,7 @@ ALL_CHECKS: list = [
     check_symlinks,
 ]
 def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
-    """Check for ${VAR} placeholders in env dict items (simple check)."""
+    """Check for \${VAR} placeholders in env dict items (simple check)."""
     env = config.get("env")
     if not env:
         return
@@ -894,8 +894,8 @@ def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
         for item in env:
             if isinstance(item, dict):
                 for v in item.values():
-                    if isinstance(v, str) and "${" in v:
-                        for match in __import__('re').finditer(r"\$\{(\w+)\}", v):
+                    if isinstance(v, str) and "{\${}" in v:
+                        for match in re.finditer(r"\$\{(\w+)\}", v):
                             var_name = match.group(1)
                             if var_name not in declared:
                                 results.append(
@@ -903,11 +903,25 @@ def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
                                         "mcp_undeclared_variable",
                                         "mcp",
                                         Severity.error,
-                                        f"Undeclared variable ${{{var_name}}}",
-                                        f"Variable '${{{var_name}}}' used in "
-                                        f"server '{server_name}' env item but "
-                                        "not declared in 'variables'.",
+                                        f"Undeclared variable \${{{var_name}}}",
+                                        f"Variable '\${{{var_name}}}' used in "                                         f"server '{server_name}' env item but "                                         "not declared in 'variables'.",
                                         file_path=str(mcp_path),
                                     )
                                 )
-
+    elif isinstance(env, dict):
+        # Also check env as a plain dict of {{key: value}}
+        for v in env.values():
+            if isinstance(v, str) and "{\${}" in v:
+                for match in re.finditer(r"\$\{(\w+)\}", v):
+                    var_name = match.group(1)
+                    if var_name not in declared:
+                        results.append(
+                            _result(
+                                "mcp_undeclared_variable",
+                                "mcp",
+                                Severity.error,
+                                f"Undeclared variable \${{{var_name}}}",
+                                f"Variable '\${{{var_name}}}' used in "                                 f"server '{server_name}' env but "                                 "not declared in 'variables'.",
+                                file_path=str(mcp_path),
+                            )
+                        )

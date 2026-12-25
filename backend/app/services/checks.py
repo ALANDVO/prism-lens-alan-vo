@@ -682,7 +682,6 @@ def check_mcp(plugin_dir: Path) -> list[CheckResult]:
                 if "github" in server_name_lower or "git" in server_name_lower:
                     _check_github_auth(results, config, server_name, mcp_path)
 
-    _check_env_dict_for_var(results, declared, config, server_name, mcp_path)
     return results
 
 
@@ -894,7 +893,7 @@ def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
         for item in env:
             if isinstance(item, dict):
                 for v in item.values():
-                    if isinstance(v, str) and "{\${}" in v:
+                    if isinstance(v, str) and "${" in v:
                         for match in re.finditer(r"\$\{(\w+)\}", v):
                             var_name = match.group(1)
                             if var_name not in declared:
@@ -911,7 +910,7 @@ def _check_env_dict_for_var(results, declared, config, server_name, mcp_path):
     elif isinstance(env, dict):
         # Also check env as a plain dict of {{key: value}}
         for v in env.values():
-            if isinstance(v, str) and "{\${}" in v:
+            if isinstance(v, str) and "${" in v:
                 for match in re.finditer(r"\$\{(\w+)\}", v):
                     var_name = match.group(1)
                     if var_name not in declared:

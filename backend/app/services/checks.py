@@ -529,6 +529,24 @@ def check_mcp(plugin_dir: Path) -> list[CheckResult]:
                                                 file_path=str(mcp_path),
                                             )
                                         )
+                            elif isinstance(item, dict):
+                                for v in item.values():
+                                    if isinstance(v, str):
+                                        for match in re.finditer(r"\$\{(\w+)\}", v):
+                                            var_name = match.group(1)
+                                            if var_name not in declared:
+                                                results.append(
+                                                    _result(
+                                                        "mcp_undeclared_variable",
+                                                        "mcp",
+                                                        Severity.error,
+                                                        f"Undeclared variable \${{{var_name}}}",
+                                                        f"Variable '\${{{var_name}}}' used in "
+                                                        f"server '{server_name}' env but "
+                                                        "not declared in 'variables'.",
+                                                        file_path=str(mcp_path),
+                                                    )
+                                                )
                     elif isinstance(value, dict):
                         for v in value.values():
                             if isinstance(v, str):

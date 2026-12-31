@@ -467,6 +467,27 @@ class TestMCPCheck:
         )
         results = check_mcp(plugin_dir)
         assert any(r.check_id == "mcp_undeclared_variable" for r in results)
+    def test_undeclared_variable_in_env_list_of_dicts(self, plugin_dir: Path):
+        """Test undeclared variable in env field as list of dicts.
+        
+        Edge case: env is a list of dicts rather than a flat dict.
+        """
+        _write(
+            plugin_dir / "mcp.json",
+            json.dumps({
+                "mcpServers": {
+                    "myserver": {
+                        "command": "python",
+                        "transport": "stdio",
+                        "env": [{"KEY": "\${UNDECLARED_KEY}"}, {"KEY2": "value"}]
+                    }
+                },
+                "variables": {}
+            }),
+        )
+        results = check_mcp(plugin_dir)
+        assert any(r.check_id == "mcp_undeclared_variable" for r in results)
+
 
     def test_invalid_auth_config(self, plugin_dir: Path):
         """Test invalid auth configuration (not an object)."""
